@@ -355,8 +355,19 @@ int32 CI_CustomReadCltuSocket(void)
             OS_printf("\n");
         #endif
 
-        /* Publish to software bus */
-        CFE_SB_TransmitMsg(pSbMsg, true);
+        /* Publish to software bus, only if the frame contains the whole packet */
+        CFE_MSG_Size_t msg_size = 0;
+        if ((crypto_tc_frame.tc_pdu_len >= sizeof(CFE_MSG_Message_t)) &&
+            (CFE_MSG_GetSize(pSbMsg, &msg_size) == CFE_SUCCESS) &&
+            (msg_size <= crypto_tc_frame.tc_pdu_len))
+        {
+            CFE_SB_TransmitMsg(pSbMsg, true);
+        }
+        else
+        {
+            OS_printf("CI_CustomReadCltuSocket - packet dropped, header states %u bytes, frame contains %u \n",
+                      (unsigned int)msg_size, (unsigned int)crypto_tc_frame.tc_pdu_len);
+        }
     }
     else
     {
